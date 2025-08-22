@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BriceWallet+ | Gestion Budgétaire</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&family=Open+Sans:wght@400;600&display=swap" rel="stylesheet">
+    <!-- Icône pour tous les appareils -->
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+<link rel="manifest" href="/site.webmanifest">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        /* Navigation */
+        .onglet-nav {
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            transition: all 0.2s;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            background: none;
+        }
+
+        .onglet-nav:hover {
+            background-color: #f3f4f6;
+            color: #4f46e5;
+        }
+
+        /* Contenu des onglets */
+        .contenu-onglet {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .contenu-onglet.active {
+            display: block;
+        }
+
+        /* Menu déroulant */
+        .dropdown-group {
+            position: relative;
+        }
+
+        .dropdown-menu {
+            position: absolute;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-10px);
+            transition: all 0.2s ease;
+            top: 100%;
+            left: 0;
+            margin-top: 0.25rem;
+            width: 12rem;
+            background: white;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            border-radius: 0.5rem;
+            z-index: 50;
+        }
+
+        .dropdown-group:hover .dropdown-menu {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+
+        /* Cartes statistiques */
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 1rem;
+            padding: 1.5rem;
+            text-align: center;
+        }
+
+        /* Style pour le menu mobile */
+        #mobileMenuContainer {
+            display: none;
+            position: fixed;
+            top: 0;
+            right: 0;
+            height: 100vh;
+            width: 70%;
+            background: white;
+            z-index: 100;
+            box-shadow: -5px 0 15px rgba(0,0,0,0.1);
+            padding: 2rem;
+            overflow-y: auto;
+        }
+
+        #mobileMenuContainer.active {
+            display: block;
+        }
+
+        #closeMobileMenu {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            font-size: 1.5rem;
+            background: none;
+            border: none;
+            cursor: pointer;
+        }
+
+        /* Alertes stylisées */
+        .alert-container {
+            position: fixed;
+            top: 1rem;
+            right: 1rem;
+            z-index: 1000;
+            max-width: 400px;
+        }
+
+        .alert {
+            padding: 1rem;
+            margin-bottom: 1rem;
+            border-radius: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            animation: slideIn 0.3s ease;
+        }
+
+        .alert-success {
+            background-color: #10B981;
+            color: white;
+        }
+
+        .alert-error {
+            background-color: #EF4444;
+            color: white;
+        }
+
+        .alert-warning {
+            background-color: #F59E0B;
+            color: white;
+        }
+
+        .alert-info {
+            background-color: #3B82F6;
+            color: white;
+        }
+
+        .close-alert {
+            background: none;
+            border: none;
+            color: inherit;
+            font-size: 1.2rem;
+            cursor: pointer;
+            margin-left: 1rem;
+        }
+
+        /* Modal de modification */
+        .modal-backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal {
+            background: white;
+            border-radius: 0.5rem;
+            padding: 1.5rem;
+            width: 90%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        /* Cartes cliquables */
+        .clickable-card {
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .clickable-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Barre de progression */
+        .progress-bar {
+            transition: width 0.5s ease-in-out;
+            background: linear-gradient(90deg, #10b981, #22c55e);
+            height: 0.625rem;
+            border-radius: 9999px;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+            
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+<body class="font-sans bg-gray-50 text-gray-900 min-h-screen">
+    <!-- Container pour les alertes -->
+    <div id="alertContainer" class="alert-container"></div>
+
+    <!-- Header avec navigation -->
+    <header class="bg-white shadow-sm">
+        <div class="container mx-auto px-4 py-4">
+            <div class="flex justify-between items-center">
+                <!-- Logo -->
+                <div class="flex items-center gap-3">
+                    <a href="#" onclick="afficherOnglet('tableau-de-bord')" class="flex items-center gap-3">
+                        <svg class="w-8 h-8 text-indigo-600" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M3 8L10 13L13 11L21 16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                            <path d="M3 16L10 11L13 13L21 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                            <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/>
+                        </svg>
+                        <h1 class="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-indigo-600 to-purple-600">
+                            Brice<span class="text-yellow-500">Wallet</span><span class="text-green-500">+</span>
+                        </h1>
+                    </a>
+                </div>
+
+                <!-- Menu de navigation -->
+                <nav class="hidden md:flex gap-6">
+                    <button onclick="afficherOnglet('tableau-de-bord')" class="onglet-nav" data-onglet="tableau-de-bord">
+                        📊 Tableau de bord
+                    </button>
+                    <button onclick="afficherOnglet('enveloppes')" class="onglet-nav" data-onglet="enveloppes">
+                        💰 Enveloppes
+                    </button>
+                    
+                    <!-- Menu déroulant Objectifs -->
+                    <div class="relative dropdown-group">
+                        <button class="onglet-nav flex items-center gap-1">
+                            🎯 Objectifs <span class="text-xs">▼</span>
+                        </button>
+                        <div class="absolute dropdown-menu top-full left-0 mt-1 w-48 bg-white shadow-lg rounded-lg z-50">
+                            <button onclick="afficherOnglet('objectifs-actifs')" class="block w-full text-left px-4 py-2 hover:bg-gray-100">
+                                🟢 Objectifs actifs
+                            </button>
+                            <button onclick="afficherOnglet('objectifs-termines')" class="block w-full text-left px-4 py-2 hover:bg-gray-100">
+                                📋 Objectifs terminés
+                            </button>
+                            <button onclick="afficherOnglet('nouvel-objectif')" class="block w-full text-left px-4 py-2 hover:bg-gray-100">
+                                ➕ Nouvel objectif
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <button onclick="afficherOnglet('parametres')" class="onglet-nav" data-onglet="parametres">
+                        ⚙️ Paramètres
+                    </button>
+                </nav>
+
+                <!-- Menu mobile -->
+                <button id="menuMobile" class="md:hidden text-2xl" onclick="toggleMobileMenu()">☰</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Menu mobile (caché par défaut) -->
+    <div id="mobileMenuContainer">
+        <button id="closeMobileMenu" onclick="toggleMobileMenu()">✕</button>
+        <div class="flex flex-col gap-4 mt-8">
+            <button onclick="afficherOnglet('tableau-de-bord'); toggleMobileMenu();" class="onglet-nav text-left">
+                📊 Tableau de bord
+            </button>
+            <button onclick="afficherOnglet('enveloppes'); toggleMobileMenu();" class="onglet-nav text-left">
+                💰 Enveloppes
+            </button>
+            <div class="border-t pt-4 mt-2">
+                <h3 class="font-semibold mb-2">🎯 Objectifs</h3>
+                <div class="flex flex-col gap-2 ml-2">
+                    <button onclick="afficherOnglet('objectifs-actifs'); toggleMobileMenu();" class="onglet-nav text-left">
+                        🟢 Objectifs actifs
+                    </button>
+                    <button onclick="afficherOnglet('objectifs-termines'); toggleMobileMenu();" class="onglet-nav text-left">
+                        📋 Objectifs terminés
+                    </button>
+                    <button onclick="afficherOnglet('nouvel-objectif'); toggleMobileMenu();" class="onglet-nav text-left">
+                        ➕ Nouvel objectif
+                    </button>
+                </div>
+            </div>
+            <button onclick="afficherOnglet('parametres'); toggleMobileMenu();" class="onglet-nav text-left">
+                ⚙️ Paramètres
+            </button>
+        </div>
+    </div>
+
+    <!-- Contenu principal -->
+    <main class="container mx-auto px-4 py-8">
+        <!-- Tableau de bord -->
+        <div id="tableau-de-bord" class="contenu-onglet active">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+                <!-- Cartes statistiques cliquables -->
+                <div class="bg-white p-6 rounded-xl shadow-md clickable-card" onclick="afficherOnglet('enveloppes')">
+                    <h3 class="text-lg font-semibold mb-3">💼 Total des fonds</h3>
+                    <p class="text-3xl font-bold text-indigo-600" id="total-fonds">0₣</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-md clickable-card" onclick="afficherOnglet('objectifs-actifs')">
+                    <h3 class="text-lg font-semibold mb-3">🎯 Objectifs en cours</h3>
+                    <p class="text-3xl font-bold text-green-600" id="nombre-objectifs">0</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-md clickable-card" onclick="afficherOnglet('objectifs-termines')">
+                    <h3 class="text-lg font-semibold mb-3">✅ Objectifs atteints</h3>
+                    <p class="text-3xl font-bold text-blue-600" id="objectifs-atteints">0</p>
+                </div>
+            </div>
+
+            <!-- Graphique principal -->
+            <div class="bg-white p-6 rounded-xl shadow-md mb-8">
+                <h2 class="text-xl font-semibold mb-4">📈 Répartition des budgets</h2>
+                <div class="h-64">
+                    <canvas id="budgetChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Objectifs en progression -->
+            <div class="bg-white p-6 rounded-xl shadow-md">
+                <h2 class="text-xl font-semibold mb-4">🚀 Objectifs en progression</h2>
+                <div id="objectifs-accueil" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            </div>
+        </div>
+
+        <!-- Enveloppes -->
+        <div id="enveloppes" class="contenu-onglet">
+            <!-- Formulaire -->
+            <div class="bg-white p-6 rounded-xl shadow-md mb-8">
+                <h2 class="text-xl font-semibold mb-4">➕ Créer une enveloppe</h2>
+                <div class="flex flex-col md:flex-row gap-2">
+                    <input type="text" id="nomEnveloppe" placeholder="Nom (ex: Courses)" class="flex-1 p-3 border rounded-lg">
+                    <input type="number" id="montantEnveloppe" placeholder="Montant" class="w-24 p-3 border rounded-lg">
+                    <select id="deviseEnveloppe" class="w-24 p-3 border rounded-lg">
+                        <option value="FCFA">₣ FCFA</option>
+                    </select>
+                    <button onclick="ajouterEnveloppe()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-3 rounded-lg">
+                        Ajouter
+                    </button>
+                </div>
+            </div>
+
+            <!-- Liste des enveloppes -->
+            <div id="liste-enveloppes" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </div>
+
+        <!-- Objectifs actifs -->
+        <div id="objectifs-actifs" class="contenu-onglet">
+            <div class="bg-white p-6 rounded-xl shadow-md mb-8">
+                <h2 class="text-xl font-semibold mb-4">🟢 Objectifs en cours</h2>
+                <div id="objectifs-en-cours" class="space-y-4"></div>
+            </div>
+        </div>
+
+        <!-- Objectifs terminés -->
+        <div id="objectifs-termines" class="contenu-onglet">
+            <div class="bg-white p-6 rounded-xl shadow-md mb-8">
+                <h2 class="text-xl font-semibold mb-4">📋 Historique des objectifs</h2>
+                <div id="historique-objectifs" class="space-y-4"></div>
+            </div>
+        </div>
+
+        <!-- Nouvel objectif -->
+        <div id="nouvel-objectif" class="contenu-onglet">
+            <div class="bg-white p-6 rounded-xl shadow-md max-w-2xl mx-auto">
+                <h2 class="text-xl font-semibold mb-6">🎯 Nouvel objectif d'épargne</h2>
+                <div class="space-y-4">
+                    <div>
+                        <label class="block mb-2 font-medium">Nom de l'objectif</label>
+                        <input type="text" id="nomObjectif" placeholder="Ex: Voyage en Italie" class="w-full p-3 border rounded-lg">
+                    </div>
+                    <div>
+                        <label class="block mb-2 font-medium">Montant à atteindre</label>
+                        <input type="number" id="montantObjectif" placeholder="0" class="w-full p-3 border rounded-lg">
+                    </div>
+                    <div>
+                        <label class="block mb-2 font-medium">Date limite</label>
+                        <input type="date" id="dateLimiteObjectif" class="w-full p-3 border rounded-lg">
+                    </div>
+                    <div>
+                        <label class="block mb-2 font-medium">Enveloppe associée (optionnel)</label>
+                        <select id="enveloppeObjectif" class="w-full p-3 border rounded-lg">
+                            <option value="">Aucune</option>
+                        </select>
+                    </div>
+                    <button onclick="creerObjectif()" class="w-full bg-green-600 hover:bg-green-700 text-white py-3 rounded-lg font-semibold">
+                        Créer l'objectif
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Paramètres -->
+        <div id="parametres" class="contenu-onglet">
+            <div class="bg-white p-6 rounded-xl shadow-md max-w-2xl mx-auto">
+                <h2 class="text-xl font-semibold mb-6">⚙️ Paramètres de l'application</h2>
+                <div class="space-y-6">
+                    <div>
+                        <h3 class="font-semibold mb-3">🔔 Alertes de dépenses</h3>
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between">
+                                <span>Seuil d'avertissement</span>
+                                <input type="number" id="seuilAvertissement" class="w-20 p-2 border rounded" value="300">
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span>Seuil critique</span>
+                                <input type="number" id="seuilCritique" class="w-20 p-2 border rounded" value="100">
+                            </div>
+                            <button onclick="enregistrerSeuils()" class="w-full bg-indigo-600 text-white py-2 rounded">
+                                Enregistrer les seuils
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <h3 class="font-semibold mb-3">💾 Données</h3>
+                        <div class="space-y-2">
+                            <button onclick="exporterDonneesPDF()" class="w-full bg-blue-600 text-white py-2 rounded">
+                                Exporter les données (PDF)
+                            </button>
+                            <button onclick="supprimerDonnees()" class="w-full bg-red-600 text-white py-2 rounded">
+                                Supprimer toutes les données
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Variables globales
+        let enveloppes = JSON.parse(localStorage.getItem('enveloppes')) || [];
+        let objectifs = JSON.parse(localStorage.getItem('objectifs')) || [];
+        let budgetChart = null;
+        let seuils = JSON.parse(localStorage.getItem('seuils')) || { avertissement: 300, critique: 100 };
+        let modalCallback = null;
+
+        // Initialisation
+        document.addEventListener('DOMContentLoaded', function() {
+            initialiserApplication();
+            chargerEnveloppesPourObjectifs();
+            chargerSeuils();
+        });
+
+        // Fonctions de navigation
+        function afficherOnglet(ongletId) {
+            // Cacher tous les onglets
+            document.querySelectorAll('.contenu-onglet').forEach(onglet => {
+                onglet.classList.remove('active');
+            });
+            
+            // Afficher l'onglet sélectionné
+            document.getElementById(ongletId).classList.add('active');
+            
+            // Mettre à jour les données si nécessaire
+            if (ongletId === 'tableau-de-bord') {
+                mettreAJourTableauDeBord();
+            } else if (ongletId === 'enveloppes') {
+                afficherEnveloppes();
+            } else if (ongletId === 'objectifs-actifs') {
+                afficherObjectifsActifs();
+            } else if (ongletId === 'objectifs-termines') {
+                afficherObjectifsTermines();
+            }
+        }
+
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobileMenuContainer');
+            menu.classList.toggle('active');
+        }
+
+        // Fonctions d'initialisation
+        function initialiserApplication() {
+            mettreAJourTableauDeBord();
+            afficherEnveloppes();
+            afficherObjectifsAccueil();
+            initialiserGraphique();
+        }
+
+        function chargerEnveloppesPourObjectifs() {
+            const select = document.getElementById('enveloppeObjectif');
+            // Garder l'option "Aucune"
+            while (select.children.length > 1) {
+                select.removeChild(select.lastChild);
+            }
+            
+            // Ajouter les enveloppes disponibles
+            enveloppes.forEach(enveloppe => {
+                const option = document.createElement('option');
+                option.value = enveloppe.id;
+                option.textContent = `${enveloppe.nom} (${enveloppe.montant}${enveloppe.devise})`;
+                select.appendChild(option);
+            });
+        }
+
+        function chargerSeuils() {
+            document.getElementById('seuilAvertissement').value = seuils.avertissement;
+            document.getElementById('seuilCritique').value = seuils.critique;
+        }
+
+        function enregistrerSeuils() {
+            const avertissement = parseInt(document.getElementById('seuilAvertissement').value);
+            const critique = parseInt(document.getElementById('seuilCritique').value);
+            
+            if (isNaN(avertissement) || isNaN(critique) || avertissement <= 0 || critique <= 0) {
+                afficherAlerte('Veuillez saisir des valeurs valides pour les seuils', 'error');
+                return;
+            }
+            
+            seuils = { avertissement, critique };
+            localStorage.setItem('seuils', JSON.stringify(seuils));
+            afficherAlerte('Seuils enregistrés avec succès', 'success');
+        }
+
+        // Fonctions pour les alertes stylisées
+        function afficherAlerte(message, type) {
+            const alertContainer = document.getElementById('alertContainer');
+            const alert = document.createElement('div');
+            alert.className = `alert alert-${type}`;
+            alert.innerHTML = `
+                <span>${message}</span>
+                <button class="close-alert" onclick="this.parentElement.remove()">×</button>
+            `;
+            
+            alertContainer.appendChild(alert);
+            
+            // Supprimer automatiquement après 5 secondes
+            setTimeout(() => {
+                if (alert.parentElement) {
+                    alert.remove();
+                }
+            }, 5000);
+        }
+
+        // Fonctions pour les enveloppes
+        function ajouterEnveloppe() {
+            const nom = document.getElementById('nomEnveloppe').value.trim();
+            const montant = parseFloat(document.getElementById('montantEnveloppe').value);
+            const devise = 'FCFA';
+            
+            if (!nom || isNaN(montant) || montant <= 0) {
+                afficherAlerte('Veuillez saisir un nom et un montant valides', 'error');
+                return;
+            }
+            
+            const nouvelleEnveloppe = {
+                id: Date.now(),
+                nom,
+                montant,
+                devise,
+                dateCreation: new Date().toISOString()
+            };
+            
+            enveloppes.push(nouvelleEnveloppe);
+            localStorage.setItem('enveloppes', JSON.stringify(enveloppes));
+            
+            // Réinitialiser le formulaire
+            document.getElementById('nomEnveloppe').value = '';
+            document.getElementById('montantEnveloppe').value = '';
+            
+            // Mettre à jour l'affichage
+            afficherEnveloppes();
+            chargerEnveloppesPourObjectifs();
+            mettreAJourTableauDeBord();
+            
+            afficherAlerte('Enveloppe créée avec succès', 'success');
+        }
+
+        function afficherEnveloppes() {
+            const container = document.getElementById('liste-enveloppes');
+            container.innerHTML = '';
+            
+            if (enveloppes.length === 0) {
+                container.innerHTML = '<p class="text-center text-gray-500 col-span-3 py-8">Aucune enveloppe créée pour le moment</p>';
+                return;
+            }
+            
+            enveloppes.forEach(enveloppe => {
+                let deviseAffichee = enveloppe.devise === '$' ? 'FCFA' : enveloppe.devise;
+                const carte = document.createElement('div');
+                carte.className = 'bg-white p-4 rounded-lg shadow-md';
+                carte.innerHTML = `
+                    <h3 class="font-semibold text-lg">${enveloppe.nom}</h3>
+                    <p class="text-2xl font-bold my-2">${enveloppe.montant}${deviseAffichee}</p>
+                    <p class="text-sm text-gray-500">Créée le ${new Date(enveloppe.dateCreation).toLocaleDateString('fr-FR')}</p>
+                    <div class="mt-4 flex gap-2">
+                        <button onclick="modifierEnveloppe(${enveloppe.id})" class="text-sm bg-yellow-500 text-white px-3 py-1 rounded">Modifier</button>
+                        <button onclick="supprimerEnveloppe(${enveloppe.id})" class="text-sm bg-red-500 text-white px-3 py-1 rounded">Supprimer</button>
+                    </div>
+                `;
+                container.appendChild(carte);
+            });
+        }
+
+        function supprimerEnveloppe(id) {
+            afficherModalConfirmation(
+                'Supprimer cette enveloppe?',
+                'Êtes-vous sûr de vouloir supprimer cette enveloppe ? Cette action est irréversible.',
+                () => {
+                    enveloppes = enveloppes.filter(e => e.id !== id);
+                    localStorage.setItem('enveloppes', JSON.stringify(enveloppes));
+                    afficherEnveloppes();
+                    mettreAJourTableauDeBord();
+                    afficherAlerte('Enveloppe supprimée avec succès', 'success');
+                }
+            );
+        }
+
+        // Fonctions pour les objectifs
+        function creerObjectif() {
+            const nom = document.getElementById('nomObjectif').value.trim();
+            const montant = parseFloat(document.getElementById('montantObjectif').value);
+            const dateLimiteInput = document.getElementById('dateLimiteObjectif').value;
+            const enveloppeId = document.getElementById('enveloppeObjectif').value;
+            if (!nom || isNaN(montant) || montant <= 0 || !dateLimiteInput) {
+                afficherAlerte('Veuillez remplir tous les champs obligatoires', 'error');
+                return;
+            }
+            // dateLimiteInput est au format AAAA-MM-JJ
+            const dateLimite = new Date(dateLimiteInput);
+            if (isNaN(dateLimite.getTime())) {
+                afficherAlerte('Veuillez entrer une date valide', 'error');
+                return;
+            }
+            const nouvelObjectif = {
+                id: Date.now(),
+                nom,
+                montantCible: montant,
+                montantActuel: 0,
+                dateLimite: dateLimite.toISOString(),
+                enveloppeId: enveloppeId || null,
+                dateCreation: new Date().toISOString(),
+                termine: false
+            };
+            objectifs.push(nouvelObjectif);
+            localStorage.setItem('objectifs', JSON.stringify(objectifs));
+            document.getElementById('nomObjectif').value = '';
+            document.getElementById('montantObjectif').value = '';
+            document.getElementById('dateLimiteObjectif').value = '';
+            document.getElementById('enveloppeObjectif').value = '';
+            afficherOnglet('objectifs-actifs');
+            afficherAlerte('Objectif créé avec succès', 'success');
+        }
+
+        function afficherObjectifsActifs() {
+            const container = document.getElementById('objectifs-en-cours');
+            container.innerHTML = '';
+            
+            const objectifsActifs = objectifs.filter(o => !o.termine);
+            
+            if (objectifsActifs.length === 0) {
+                container.innerHTML = '<p class="text-center text-gray-500 py-8">Aucun objectif en cours</p>';
+                return;
+            }
+            
+            objectifsActifs.forEach(objectif => {
+                const pourcentage = Math.min(100, (objectif.montantActuel / objectif.montantCible) * 100);
+                const joursRestants = Math.ceil((new Date(objectif.dateLimite) - new Date()) / (1000 * 60 * 60 * 24));
+                
+                const carte = document.createElement('div');
+                carte.className = 'bg-white p-4 rounded-lg shadow-md';
+                carte.innerHTML = `
+                    <h3 class="font-semibold text-lg">${objectif.nom}</h3>
+                    <div class="flex justify-between items-center my-2">
+                        <span>${objectif.montantActuel}₣ / ${objectif.montantCible}₣</span>
+                        <span class="text-sm font-semibold">${pourcentage.toFixed(0)}%</span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-2.5">
+                        <div class="progress-bar h-2.5 rounded-full" style="width: ${pourcentage}%"></div>
+                    </div>
+                    <div class="flex justify-between mt-2 text-sm text-gray-500">
+                        <span>${joursRestants > 0 ? `${joursRestants} jours restants` : 'Dépassé'}</span>
+                        <span>Termine le ${new Date(objectif.dateLimite).toLocaleDateString('fr-FR')}</span>
+                    </div>
+                    <div class="mt-4 flex gap-2">
+                        <button onclick="ajouterMontantObjectif(${objectif.id})" class="text-sm bg-green-500 text-white px-3 py-1 rounded">Ajouter</button>
+                        <button onclick="marquerObjectifTermine(${objectif.id})" class="text-sm bg-blue-500 text-white px-3 py-1 rounded">Terminer</button>
+                        <button onclick="supprimerObjectif(${objectif.id})" class="text-sm bg-red-500 text-white px-3 py-1 rounded">Supprimer</button>
+                    </div>
+                `;
+                container.appendChild(carte);
+            });
+        }
+
+        function afficherObjectifsTermines() {
+            const container = document.getElementById('historique-objectifs');
+            container.innerHTML = '';
+            
+            const objectifsTermines = objectifs.filter(o => o.termine);
+            
+            if (objectifsTermines.length === 0) {
+                container.innerHTML = '<p class="text-center text-gray-500 py-8">Aucun objectif terminé</p>';
+                return;
+            }
+            
+            objectifsTermines.forEach(objectif => {
+                const pourcentage = (objectif.montantActuel / objectif.montantCible) * 100;
+                
+                const carte = document.createElement('div');
+                carte.className = 'bg-white p-4 rounded-lg shadow-md';
+                carte.innerHTML = `
+                    <h3 class="font-semibold text-lg">${objectif.nom}</h3>
+                    <div class="flex justify-between items-center my-2">
+                        <span>${objectif.montantActuel}₣ / ${objectif.montantCible}₣</span>
+                        <span class="text-sm font-semibold">${pourcentage.toFixed(0)}%</span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-2.5">
+                        <div class="progress-bar h-2.5 rounded-full" style="width: ${pourcentage}%"></div>
+                    </div>
+                    <p class="text-sm text-gray-500 mt-2">Terminé le ${new Date(objectif.dateCreation).toLocaleDateString('fr-FR')}</p>
+                `;
+                container.appendChild(carte);
+            });
+        }
+
+        function afficherObjectifsAccueil() {
+            const container = document.getElementById('objectifs-accueil');
+            container.innerHTML = '';
+            
+            // Prendre les 4 objectifs les plus proches de la réalisation
+            const objectifsActifs = objectifs.filter(o => !o.termine)
+                .sort((a, b) => (b.montantActuel / b.montantCible) - (a.montantActuel / a.montantCible))
+                .slice(0, 4);
+            
+            if (objectifsActifs.length === 0) {
+                container.innerHTML = '<p class="text-center text-gray-500 col-span-2 py-8">Aucun objectif en cours</p>';
+                return;
+            }
+            
+            objectifsActifs.forEach(objectif => {
+                const pourcentage = Math.min(100, (objectif.montantActuel / objectif.montantCible) * 100);
+                const joursRestants = Math.ceil((new Date(objectif.dateLimite) - new Date()) / (1000 * 60 * 60 * 24));
+                
+                const carte = document.createElement('div');
+                carte.className = 'bg-white p-4 rounded-lg shadow-md clickable-card';
+                carte.onclick = () => afficherOnglet('objectifs-actifs');
+                carte.innerHTML = `
+                    <h3 class="font-semibold text-lg">${objectif.nom}</h3>
+                    <div class="flex justify-between items-center my-2">
+                        <span>${objectif.montantActuel}₣ / ${objectif.montantCible}₣</span>
+                        <span class="text-sm font-semibold">${pourcentage.toFixed(0)}%</span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-2.5">
+                        <div class="progress-bar h-2.5 rounded-full" style="width: ${pourcentage}%"></div>
+                    </div>
+                    <div class="flex justify-between mt-2 text-sm text-gray-500">
+                        <span>${joursRestants > 0 ? `${joursRestants} jours restants` : 'Dépassé'}</span>
+                        <span>Termine le ${new Date(objectif.dateLimite).toLocaleDateString('fr-FR')}</span>
+                    </div>
+                `;
+                container.appendChild(carte);
+            });
+        }
+
+        // Fonctions pour le tableau de bord
+        function mettreAJourTableauDeBord() {
+            // Calculer le total des fonds
+            const totalFonds = enveloppes.reduce((total, enveloppe) => total + enveloppe.montant, 0);
+            document.getElementById('total-fonds').textContent = `${totalFonds}₣`;
+            
+            // Compter les objectifs
+            const objectifsActifs = objectifs.filter(o => !o.termine).length;
+            const objectifsTermines = objectifs.filter(o => o.termine).length;
+            
+            document.getElementById('nombre-objectifs').textContent = objectifsActifs;
+            document.getElementById('objectifs-atteints').textContent = objectifsTermines;
+            
+            // Vérifier les seuils d'alerte
+            verifierSeuilsAlertes(totalFonds);
+            
+            // Mettre à jour le graphique
+            mettreAJourGraphique();
+        }
+
+        function verifierSeuilsAlertes(totalFonds) {
+            if (totalFonds <= seuils.critique) {
+                afficherAlerte(`Attention! Votre solde total (${totalFonds}₣) est en dessous du seuil critique (${seuils.critique}₣)`, 'error');
+            } else if (totalFonds <= seuils.avertissement) {
+                afficherAlerte(`Attention! Votre solde total (${totalFonds}₣) est en dessous du seuil d'avertissement (${seuils.avertissement}€)`, 'warning');
+            }
+        }
+
+        function initialiserGraphique() {
+            const ctx = document.getElementById('budgetChart').getContext('2d');
+            budgetChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        data: [],
+                        backgroundColor: [
+                            '#4f46e5', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6',
+                            '#ec4899', '#06b6d4', '#d946ef', '#f97316', '#64748b'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'right'
+                        }
+                    }
+                }
+            });
+        }
+
+        function mettreAJourGraphique() {
+            if (!budgetChart) return;
+            
+            const labels = enveloppes.map(e => e.nom);
+            const data = enveloppes.map(e => e.montant);
+            
+            budgetChart.data.labels = labels;
+            budgetChart.data.datasets[0].data = data;
+            budgetChart.update();
+        }
+
+        // Fonctions utilitaires
+        function ajouterMontantObjectif(id) {
+            afficherModalSaisie(
+                'Ajouter un montant',
+                'Montant à ajouter:',
+                'number',
+                (montant) => {
+                    if (montant && !isNaN(parseFloat(montant))) {
+                        const objectif = objectifs.find(o => o.id === id);
+                        if (objectif) {
+                            objectif.montantActuel += parseFloat(montant);
+                            if (objectif.montantActuel >= objectif.montantCible) {
+                                objectif.termine = true;
+                                afficherAlerte(`Félicitations! Vous avez atteint votre objectif "${objectif.nom}"`, 'success');
+                            }
+                            localStorage.setItem('objectifs', JSON.stringify(objectifs));
+                            afficherObjectifsActifs();
+                            mettreAJourTableauDeBord();
+                            afficherAlerte('Montant ajouté avec succès', 'success');
+                        }
+                    }
+                }
+            );
+        }
+
+        function marquerObjectifTermine(id) {
+            afficherModalConfirmation(
+                'Marquer comme terminé',
+                'Êtes-vous sûr de vouloir marquer cet objectif comme terminé ?',
+                () => {
+                    const objectif = objectifs.find(o => o.id === id);
+                    if (objectif) {
+                        objectif.termine = true;
+                        localStorage.setItem('objectifs', JSON.stringify(objectifs));
+                        afficherObjectifsActifs();
+                        mettreAJourTableauDeBord();
+                        afficherAlerte('Objectif marqué comme terminé', 'success');
+                    }
+                }
+            );
+        }
+
+        function supprimerObjectif(id) {
+            afficherModalConfirmation(
+                'Supprimer cet objectif',
+                'Êtes-vous sûr de vouloir supprimer définitivement cet objectif ?',
+                () => {
+                    objectifs = objectifs.filter(o => o.id !== id);
+                    localStorage.setItem('objectifs', JSON.stringify(objectifs));
+                    afficherObjectifsActifs();
+                    mettreAJourTableauDeBord();
+                    afficherAlerte('Objectif supprimé avec succès', 'success');
+                }
+            );
+        }
+
+        function modifierEnveloppe(id) {
+            const enveloppe = enveloppes.find(e => e.id === id);
+            if (enveloppe) {
+                afficherModalModification(
+                    'Modifier une enveloppe',
+                    [
+                        { id: 'modifNom', label: 'Nom', type: 'text', value: enveloppe.nom },
+                        { id: 'modifMontant', label: 'Montant', type: 'number', value: enveloppe.montant }
+                    ],
+                    () => {
+                        const nouveauNom = document.getElementById('modifNom').value;
+                        const nouveauMontant = parseFloat(document.getElementById('modifMontant').value);
+                        
+                        if (nouveauNom && !isNaN(nouveauMontant) && nouveauMontant > 0) {
+                            enveloppe.nom = nouveauNom;
+                            enveloppe.montant = nouveauMontant;
+                            localStorage.setItem('enveloppes', JSON.stringify(enveloppes));
+                            afficherEnveloppes();
+                            mettreAJourTableauDeBord();
+                            afficherAlerte('Enveloppe modifiée avec succès', 'success');
+                            return true;
+                        } else {
+                            afficherAlerte('Veuillez saisir des valeurs valides', 'error');
+                            return false;
+                        }
+                    }
+                );
+            }
+        }
+
+        // Fonctions pour les modals
+        function afficherModalConfirmation(titre, message, callback) {
+            // Stocker le callback globalement
+            modalCallback = callback;
+            
+            const modal = document.createElement('div');
+            modal.className = 'modal-backdrop';
+            modal.innerHTML = `
+                <div class="modal">
+                    <h3 class="text-lg font-semibold mb-4">${titre}</h3>
+                    <p class="mb-6">${message}</p>
+                    <div class="flex justify-end gap-3">
+                        <button onclick="this.closest('.modal-backdrop').remove()" class="px-4 py-2 border border-gray-300 rounded-lg">Annuler</button>
+                        <button onclick="executerCallbackModal()" class="px-4 py-2 bg-red-600 text-white rounded-lg">Confirmer</button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+
+        function executerCallbackModal() {
+            if (modalCallback) {
+                modalCallback();
+            }
+            // Fermer le modal
+            const modal = document.querySelector('.modal-backdrop');
+            if (modal) {
+                modal.remove();
+            }
+            modalCallback = null;
+        }
+
+        function afficherModalSaisie(titre, message, type, callback) {
+            // Stocker le callback globalement
+            modalCallback = callback;
+            
+            const modal = document.createElement('div');
+            modal.className = 'modal-backdrop';
+            modal.innerHTML = `
+                <div class="modal">
+                    <h3 class="text-lg font-semibold mb-4">${titre}</h3>
+                    <p class="mb-2">${message}</p>
+                    <input type="${type}" id="modalSaisie" class="w-full p-3 border rounded-lg mb-4">
+                    <div class="flex justify-end gap-3">
+                        <button onclick="this.closest('.modal-backdrop').remove()" class="px-4 py-2 border border-gray-300 rounded-lg">Annuler</button>
+                        <button onclick="executerCallbackModalSaisie()" class="px-4 py-2 bg-indigo-600 text-white rounded-lg">Valider</button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+            document.getElementById('modalSaisie').focus();
+        }
+
+        function executerCallbackModalSaisie() {
+            const valeur = document.getElementById('modalSaisie').value;
+            if (modalCallback) {
+                modalCallback(valeur);
+            }
+            // Fermer le modal
+            const modal = document.querySelector('.modal-backdrop');
+            if (modal) {
+                modal.remove();
+            }
+            modalCallback = null;
+        }
+
+        function afficherModalModification(titre, champs, callback) {
+            // Stocker le callback globalement
+            modalCallback = callback;
+            
+            const modal = document.createElement('div');
+            modal.className = 'modal-backdrop';
+            
+            let champsHTML = '';
+            champs.forEach(champ => {
+                champsHTML += `
+                    <div class="mb-4">
+                        <label class="block mb-2">${champ.label}</label>
+                        <input type="${champ.type}" id="${champ.id}" value="${champ.value}" class="w-full p-3 border rounded-lg">
+                    </div>
+                `;
+            });
+            
+            modal.innerHTML = `
+                <div class="modal">
+                    <h3 class="text-lg font-semibold mb-4">${titre}</h3>
+                    ${champsHTML}
+                    <div class="flex justify-end gap-3">
+                        <button onclick="this.closest('.modal-backdrop').remove()" class="px-4 py-2 border border-gray-300 rounded-lg">Annuler</button>
+                        <button onclick="executerCallbackModalModification()" class="px-4 py-2 bg-indigo-600 text-white rounded-lg">Enregistrer</button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+
+        function executerCallbackModalModification() {
+            if (modalCallback) {
+                const resultat = modalCallback();
+                if (resultat) {
+                    // Fermer le modal seulement si le callback retourne true
+                    const modal = document.querySelector('.modal-backdrop');
+                    if (modal) {
+                        modal.remove();
+                    }
+                    modalCallback = null;
+                }
+            }
+        }
+
+        // Fonctions pour l'export PDF
+        function exporterDonneesPDF() {
+            // Créer le contenu textuel du PDF
+            const { jsPDF } = window.jspdf;
+            const pdf = new jsPDF('p', 'mm', 'a4');
+            let y = 10;
+            pdf.setFont('helvetica');
+            pdf.setFontSize(18);
+            pdf.text('BriceWallet+ - Export de données', 105, y, { align: 'center' });
+            y += 10;
+            pdf.setFontSize(10);
+            pdf.text(`Export du ${new Date().toLocaleDateString('fr-FR')}`, 190, y, { align: 'right' });
+            y += 10;
+            pdf.setFontSize(14);
+            pdf.text('Enveloppes', 10, y);
+            y += 7;
+            pdf.setFontSize(10);
+            pdf.text('Nom', 10, y);
+            pdf.text('Montant', 60, y);
+            pdf.text('Date de création', 110, y);
+            y += 5;
+            enveloppes.forEach(e => {
+                pdf.text(e.nom, 10, y);
+                pdf.text(`${e.montant}${e.devise}`, 60, y);
+                pdf.text(new Date(e.dateCreation).toLocaleDateString('fr-FR'), 110, y);
+                y += 5;
+            });
+            pdf.text('Total', 10, y);
+            pdf.text(`${enveloppes.reduce((total, e) => total + e.montant, 0)}₣`, 60, y);
+            y += 10;
+            pdf.setFontSize(14);
+            pdf.text('Objectifs', 10, y);
+            y += 7;
+            pdf.setFontSize(10);
+            pdf.text('Nom', 10, y);
+            pdf.text('Progression', 60, y);
+            pdf.text('Date limite', 110, y);
+            pdf.text('Statut', 150, y);
+            y += 5;
+            objectifs.forEach(o => {
+                pdf.text(o.nom, 10, y);
+                pdf.text(`${o.montantActuel} / ${o.montantCible}€ (${Math.min(100, (o.montantActuel / o.montantCible) * 100).toFixed(0)}%)`, 60, y);
+                pdf.text(new Date(o.dateLimite).toLocaleDateString('fr-FR'), 110, y);
+                pdf.text(o.termine ? 'Terminé' : 'En cours', 150, y);
+                y += 5;
+            });
+            pdf.save(`bricewallet_export_${new Date().toISOString().slice(0, 10)}.pdf`);
+            afficherAlerte('Export PDF généré avec succès', 'success');
+        }
+
+        function supprimerDonnees() {
+            afficherModalConfirmation(
+                'Supprimer toutes les données',
+                'Êtes-vous sûr de vouloir supprimer toutes les données ? Cette action est irréversible.',
+                () => {
+                    localStorage.removeItem('enveloppes');
+                    localStorage.removeItem('objectifs');
+                    localStorage.removeItem('seuils');
+                    enveloppes = [];
+                    objectifs = [];
+                    seuils = { avertissement: 300, critique: 100 };
+                    
+                    afficherEnveloppes();
+                    mettreAJourTableauDeBord();
+                    afficherObjectifsActifs();
+                    afficherObjectifsTermines();
+                    afficherObjectifsAccueil();
+                    chargerSeuils();
+                    
+                    afficherAlerte('Toutes les données ont été supprimées', 'success');
+                }
+            );
+        }
+    </script>
+</body>
+</html>
